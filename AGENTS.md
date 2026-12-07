@@ -76,9 +76,11 @@ Do not run this code under Python 3.14, or under any interpreter outside `.venv`
 
 ## Running things
 
+Verify: `.venv/bin/python -m unittest discover -s tests`, from the repository root after `uv sync --group benchmark` and `make -C C`, exits 0 in about 70 s on an idle machine.
+
 ```bash
 # the tests, from the repository root
-.venv/bin/python -m unittest discover -s tests       # 268 tests
+.venv/bin/python -m unittest discover -s tests       # 269 tests
 
 # one test class
 .venv/bin/python -m unittest tests.test_package_layout.QuickRunTests
@@ -93,7 +95,7 @@ powershell -ExecutionPolicy Bypass -File C/build.ps1   # Windows, MSVC
 
 Every command runs from the repository root. `python -m` puts the working directory on `sys.path`, which is where the `dykstra` package is found, and discovery imports the test files from `tests/` without a `tests/__init__.py`. `sys.path` is not edited by any module or test file, and `tests/test_package_layout.py` fails if one does. The repository does not contain a `conftest.py` or a pytest configuration, and plain `pytest` does not find the package, because it puts `tests/` rather than the root on `sys.path`.
 
-With the C libraries built and the benchmark group installed, the suite runs 268 tests in about 40 s on an Apple M5 Pro and skips none of them. Without the libraries the tests that call the C solvers are skipped, and without the group the tests of Generator 1, the benchmark, the activity study, and the quick run of `singular_phases.py`. The bitwise comparison of the core solvers is skipped on any platform but the one its fixture was recorded on.
+With the C libraries built and the benchmark group installed, the suite runs 269 tests in about 40 s on an Apple M5 Pro and skips none of them. On an idle Apple M5 Max it takes about 70 s and skips the bitwise comparison. Without the libraries the tests that call the C solvers are skipped, and without the group the tests of Generator 1, the benchmark, the activity study, and the quick run of `singular_phases.py`. The bitwise comparison of the core solvers is skipped on any platform or processor but the ones its fixture was recorded on, an Apple M5 Pro. Another chip's Accelerate rounds the quadprog reference differently, so the errors of every solver differ in their last bits.
 
 The suite is headless. `tests/test_visualiser_regressions.py` selects the Agg backend before importing pyplot, `paper_figures.py` selects it on import, hence so does every script that imports it, and the quick runs start with `MPLBACKEND=Agg`. `main.py`, `paper_figure.py`, and the `run_*.py` runners open a window.
 

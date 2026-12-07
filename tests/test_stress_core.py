@@ -14,6 +14,7 @@ import io
 from pathlib import Path
 import platform
 import re
+import subprocess
 import tempfile
 import unittest
 from unittest import mock
@@ -702,6 +703,7 @@ class ExportRoundTripTests(unittest.TestCase):
 # SHA-256 digests of every output the three solvers gave on bitwise_battery(), recorded from
 # the solvers that normalised each row at every visit and tested activity whether or not it was
 # plotted
+BITWISE_FIXTURE_PROCESSOR = "Apple M5 Pro"
 BITWISE_FIXTURE = Path(__file__).resolve().parent / "core_solver_reference.npz"
 RESULT_FIELDS = ("projection", "path", "squared_errors", "stalled_errors", "converged_errors",
                  "errors_for_plotting", "active_half_spaces")
@@ -729,6 +731,18 @@ def numeric_platform() -> str:
     how numpy's products round."""
     blas = np.show_config(mode="dicts")["Build Dependencies"]["blas"]["name"]
     return f"{platform.system()} {platform.machine()}, numpy {np.__version__}, {blas}"
+
+
+def processor_name() -> str:
+    """The processor's marketing name on macOS, which decides how Accelerate rounds, or an empty
+    string elsewhere."""
+    if platform.system() != "Darwin":
+        return ""
+    try:
+        return subprocess.run(["sysctl", "-n", "machdep.cpu.brand_string"], capture_output=True,
+                              text=True, check=True).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return ""
 
 
 def array_digest(array) -> bytes:
@@ -802,6 +816,9 @@ class BitwiseReferenceTests(unittest.TestCase):
         recorded = str(self.fixture["platform"])
         if recorded != numeric_platform():
             self.skipTest(f"the fixture was recorded on {recorded}, not {numeric_platform()}")
+        if processor_name() != BITWISE_FIXTURE_PROCESSOR:
+            self.skipTest(f"the fixture was recorded on an {BITWISE_FIXTURE_PROCESSOR}, "
+                          f"not on {processor_name() or 'this processor'}")
 
     def assert_outputs_are_recorded(self, fields, **options) -> None:
         """Solves every problem with every solver and lists each of the fields whose digest
@@ -833,6 +850,18 @@ class BitwiseReferenceTests(unittest.TestCase):
         """Without the tracking flags the iteration, its corrections and its fast-forwards are
         still the recorded ones."""
         self.assert_outputs_are_recorded(UNTRACKED_FIELDS)
+
+
+class BitwiseReferenceProcessorTests(unittest.TestCase):
+    """Another processor's Accelerate rounds the quadprog reference differently, so the
+    comparison is skipped there although the platform string is the same."""
+
+    def test_the_comparison_is_skipped_on_another_processor(self) -> None:
+        test = BitwiseReferenceTests("test_every_tracked_output_is_bitwise_the_recorded_one")
+        test.fixture = {"platform": numeric_platform()}
+        with mock.patch(f"{__name__}.processor_name", return_value="Apple M99"):
+            with self.assertRaises(unittest.SkipTest):
+                test.setUp()
 
 
 class RepeatedWorkTests(unittest.TestCase):

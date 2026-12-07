@@ -155,7 +155,7 @@ From the repository root,
 .venv/bin/python -m unittest discover -s tests
 ```
 
-runs 268 tests. With the C libraries built and the benchmark group installed, the suite skips none of them.
+runs 269 tests. With the C libraries built and the benchmark group installed, the suite skips none of them.
 
 ## Repository layout
 
