@@ -1,8 +1,8 @@
 # AGENTS.md
 
 - This is research code behind a paper, not a library. `dykstra/` is a package only so that its modules import each other by absolute name, and a public API does not exist.
-- Do not restore `Books & Articles/` or `Application/`. They are gitignored, and they are in `../materials/` beside the checkout on the machine of the author. Cite from the bibliography of the paper, never add a PDF.
-- Python is pinned to `>=3.10,<3.14` in `pyproject.toml`. Never run the code under 3.14 or outside `.venv`.
+- Do not restore the folders `Books & Articles/` or `Application/`. They are gitignored, and they are in the folder `../materials/` beside the checkout on the machine of the author. Cite from the bibliography of the paper, never add a PDF.
+- Python is pinned to `>=3.10,<3.14` in the file `pyproject.toml`. Never run the code under 3.14 or outside the virtual environment `.venv`.
 - A plain `uv sync` removes the benchmark group, so always sync with `uv sync --group benchmark`.
 - Run the tests from the repository root, since plain `pytest` does not find the package.
 - Never commit. Stage with `git add` and hand back a suggested message.
